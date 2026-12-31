@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Boyband Hitster – Video Test</title>
+<style>
+:root{--paper:#f3e6c9;--ink:#2c211b;--red:#9d3c2d;--gold:#c18a3a}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Georgia,serif;min-height:100vh;display:grid;place-items:center;padding:20px}main{width:min(760px,100%);background:#f8efd9;border:5px double var(--ink);padding:24px;box-shadow:8px 8px 0 #bda77e}h1{text-align:center;color:var(--red);letter-spacing:2px}.sub{text-align:center;font:12px Arial;letter-spacing:2px}label{display:block;font:bold 14px Arial;margin:20px 0 8px}select,button{width:100%;padding:13px;font-size:16px}select{background:white;border:1px solid #806b50}#player{width:100%;aspect-ratio:16/9;background:#211a16;margin:18px 0}button{background:var(--red);color:white;border:0;font-weight:bold;cursor:pointer}button:disabled{opacity:.5}#status{font:14px Arial;line-height:1.5;min-height:44px;margin:14px 0;text-align:center}.hint{font:12px/1.5 Arial;color:#66594b}.links{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}.links a{font:13px Arial;color:#8a3025}
+</style></head><body><main><div class="sub">BOYBAND HITSTER • QUALITY CHECK</div><h1>VIDEO TEST DECK</h1>
+<p class="hint">Choose a candidate, load it, then press Play. A video passes only if it plays here inside this page. If YouTube shows an error or refuses playback, mark it failed and use another upload.</p>
+<label for="track">Candidate recording</label><select id="track"></select>
+<div id="player"></div><button id="load">LOAD SELECTED VIDEO</button><button id="play" disabled style="margin-top:9px">PLAY 18-SECOND TEST EXCERPT</button>
+<div id="status">Select a candidate to begin.</div>
+<div class="links"><a id="yt" href="#" target="_blank" rel="noopener">Open video on YouTube</a></div>
+<p class="hint">A successful YouTube watch-page link does not guarantee embedding. YouTube controls whether a video can play in an embedded player. Browser playback may also require a tap.</p>
+</main>
+<script>
+const tracks=[
+{card:"BB001",song:"Tell Me Why",artist:"The Four Aces",id:"_ihogIxWuus"},
+{card:"BB005",song:"Stranger in Paradise",artist:"The Four Aces",id:"ZRDTzq4jzdc"},
+{card:"BB006",song:"Three Coins in the Fountain",artist:"The Four Aces",id:"0Ga0Bhq8X48"},
+{card:"BB007",song:"Love Is a Many-Splendored Thing",artist:"The Four Aces",id:"cCFftG60A7M"},
+{card:"BB008",song:"Only You (And You Alone)",artist:"The Platters",id:"85-6op3kt_g"},
+{card:"BB009",song:"The Great Pretender",artist:"The Platters",id:"IEzfhclKO8Q"},
+{card:"BB010",song:"My Prayer",artist:"The Platters",id:"DE0UMnrQBD0"}
+];
+const sel=document.getElementById("track"),statusEl=document.getElementById("status"),loadBtn=document.getElementById("load"),playBtn=document.getElementById("play"),yt=document.getElementById("yt");
+tracks.forEach((t,i)=>{const o=document.createElement("option");o.value=i;o.textContent=t.card+" — "+t.song+" / "+t.artist;sel.appendChild(o)});
+let player=null,apiReady=false,loaded=false;
+function status(s){statusEl.textContent=s}
+function selected(){return tracks[Number(sel.value)]}
+function updateLink(){yt.href="https://www.youtube.com/watch?v="+selected().id}
+sel.addEventListener("change",()=>{loaded=false;playBtn.disabled=true;updateLink();status("Selected "+selected().card+". Load this video to test it.")});
+const tag=document.createElement("script");tag.src="https://www.youtube.com/iframe_api";document.head.appendChild(tag);
+window.onYouTubeIframeAPIReady=()=>{apiReady=true;status("Player ready. Choose a candidate and load it.")};
+loadBtn.addEventListener("click",()=>{if(!apiReady){status("YouTube player is still loading. Try again in a moment.");return}
+const t=selected();playBtn.disabled=true;loaded=false;
+if(player){player.loadVideoById({videoId:t.id,startSeconds:20});}
+else{player=new YT.Player("player",{height:"100%",width:"100%",videoId:t.id,playerVars:{playsinline:1,controls:1,rel:0},events:{
+onReady:()=>{loaded=true;playBtn.disabled=false;status("Video loaded. Press Play test excerpt. If it shows a YouTube error, it failed embedding.")},
+onStateChange:e=>{if(e.data===1)status("Playing inside the test page — this candidate appears embeddable.");if(e.data===0)status("Playback ended.")},
+onError:e=>{loaded=false;playBtn.disabled=true;status("EMBED TEST FAILED (YouTube player error "+e.data+"). Choose another upload.")},
+onApiChange:()=>{}
+}});return}
+setTimeout(()=>{const d=player.getDuration();if(d>0){loaded=true;playBtn.disabled=false;status("Video loaded. Press Play test excerpt.")}else status("Video is loading. If an error appears, this candidate may not be embeddable.")},1800);
+});
+playBtn.addEventListener("click",()=>{if(!player||!loaded)return;const d=player.getDuration();if(!d||d<45){status("Could not read video duration or video is too short. Try another candidate.");return}const start=Math.floor(15+Math.random()*Math.max(1,d-35));player.loadVideoById({videoId:selected().id,startSeconds:start,endSeconds:start+18});status("Starting an 18-second test excerpt. Check that sound and picture play.")});
+updateLink();
+</script></body></html>
