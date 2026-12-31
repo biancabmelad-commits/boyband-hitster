@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Boyband Hitster – Test All Candidates</title><style>
+:root{--paper:#f3e6c9;--ink:#2c211b;--red:#9d3c2d}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Georgia,serif;display:grid;place-items:center;min-height:100vh;padding:18px}main{width:min(800px,100%);padding:24px;background:#f8efd9;border:5px double var(--ink);box-shadow:8px 8px 0 #bda77e}h1{text-align:center;color:var(--red)}.sub{text-align:center;font:12px Arial;letter-spacing:2px}label{display:block;font:bold 14px Arial;margin:16px 0 7px}select,button{width:100%;padding:13px;font-size:15px}select{background:white}button{border:0;background:var(--red);color:white;font-weight:bold;cursor:pointer;margin-top:8px}button:disabled{opacity:.45}#player{width:100%;aspect-ratio:16/9;background:#211a16;margin:16px 0}#status{font:14px/1.5 Arial;text-align:center;min-height:44px}.hint{font:12px/1.5 Arial;color:#66594b}</style></head><body><main><div class="sub">BOYBAND HITSTER • CANDIDATE QUALITY CHECK</div><h1>TEST ALL MATCHED VIDEOS</h1><p class="hint">This page contains the candidate recordings gathered so far. Select a card, load the video, and play the excerpt. Only mark a candidate as passed if it plays with sound and picture inside this page.</p><label for="track">Select a card</label><select id="track"></select><div id="player"></div><button id="load">LOAD SELECTED VIDEO</button><button id="play" disabled>PLAY RANDOM 18-SECOND EXCERPT</button><div id="status">Loading YouTube player…</div><p class="hint">Some candidates are third-party uploads and may disappear or block embedding. YouTube watch-page playback alone does not count as an embed pass.</p></main>
+<script>
+const tracks=[
+["BB001","Tell Me Why","The Four Aces","_ihogIxWuus"],
+["BB005","Stranger in Paradise","The Four Aces","ZRDTzq4jzdc"],
+["BB006","Three Coins in the Fountain","The Four Aces","0Ga0Bhq8X48"],
+["BB007","Love Is a Many-Splendored Thing","The Four Aces","cCFftG60A7M"],
+["BB008","Only You (And You Alone)","The Platters","85-6op3kt_g"],
+["BB009","The Great Pretender","The Platters","IEzfhclKO8Q"],
+["BB010","My Prayer","The Platters","DE0UMnrQBD0"],
+["BB011","You'll Never, Never Know","The Platters","eRFCUgLN9CA"],
+["BB012","Searchin'","The Coasters","D38frYvUCvg"],
+["BB013","Young Blood","The Coasters","MRdRRn-bW4k"],
+["BB014","Bye Bye Love","The Everly Brothers","LRyrWN-fftE"],
+["BB015","Wake Up Little Susie","The Everly Brothers","oMCjCk4YEXs"],
+["BB016","Yakety Yak","The Coasters","3-CjHA-p8VY"],
+["BB025","There Goes My Baby","The Drifters","xU21gzEtmuw"]
+];
+const sel=document.getElementById("track"),statusEl=document.getElementById("status"),loadBtn=document.getElementById("load"),playBtn=document.getElementById("play");
+tracks.forEach((t,i)=>{let o=document.createElement("option");o.value=i;o.textContent=t[0]+" — "+t[1]+" / "+t[2];sel.appendChild(o)});
+let player=null,apiReady=false,loaded=false;
+function status(s){statusEl.textContent=s}
+function current(){return tracks[Number(sel.value)]}
+sel.addEventListener("change",()=>{loaded=false;playBtn.disabled=true;status("Selected "+current()[0]+". Load to test.")});
+let tag=document.createElement("script");tag.src="https://www.youtube.com/iframe_api";document.head.appendChild(tag);
+window.onYouTubeIframeAPIReady=()=>{apiReady=true;status("Player ready. Select a card and load its video.")};
+loadBtn.onclick=()=>{if(!apiReady){status("YouTube player is still loading.");return}loaded=false;playBtn.disabled=true;const t=current();if(!player){player=new YT.Player("player",{height:"100%",width:"100%",videoId:t[3],playerVars:{playsinline:1,controls:1,rel:0},events:{onReady:()=>{loaded=true;playBtn.disabled=false;status("Loaded "+t[0]+". Press Play excerpt.")},onError:e=>{loaded=false;playBtn.disabled=true;status("EMBED TEST FAILED for "+t[0]+" (YouTube error "+e.data+").")},onStateChange:e=>{if(e.data===1)status("Playing "+current()[0]+" inside the test page — check sound and picture.")}}});}else{player.loadVideoById({videoId:t[3],startSeconds:20});setTimeout(()=>{if(player.getDuration()>0){loaded=true;playBtn.disabled=false;status("Loaded "+t[0]+". Press Play excerpt.")}else status("Video still loading or may not be embeddable. Watch for a YouTube error.")},2000)}};
+playBtn.onclick=()=>{if(!loaded||!player)return;const d=player.getDuration();if(d<45){status("Duration unavailable or video too short. Try another candidate.");return}const start=Math.floor(15+Math.random()*Math.max(1,d-35));player.loadVideoById({videoId:current()[3],startSeconds:start,endSeconds:start+18});status("Playing random excerpt for "+current()[0]+". Check sound and picture.")};
+</script></body></html>
