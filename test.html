@@ -18,7 +18,12 @@ const tracks=[
 {card:"BB007",song:"Love Is a Many-Splendored Thing",artist:"The Four Aces",id:"cCFftG60A7M"},
 {card:"BB008",song:"Only You (And You Alone)",artist:"The Platters",id:"85-6op3kt_g"},
 {card:"BB009",song:"The Great Pretender",artist:"The Platters",id:"IEzfhclKO8Q"},
-{card:"BB010",song:"My Prayer",artist:"The Platters",id:"DE0UMnrQBD0"}
+{card:"BB010",song:"My Prayer",artist:"The Platters",id:"DE0UMnrQBD0"},
+{card:"BB011",song:"You'll Never, Never Know",artist:"The Platters",id:"eRFCUgLN9CA"},
+{card:"BB012",song:"Searchin'",artist:"The Coasters",id:"D38frYvUCvg"},
+{card:"BB013",song:"Young Blood",artist:"The Coasters",id:"MRdRRn-bW4k"},
+{card:"BB014",song:"Bye Bye Love",artist:"The Everly Brothers",id:"LRyrWN-fftE"},
+{card:"BB015",song:"Wake Up Little Susie",artist:"The Everly Brothers",id:"oMCjCk4YEXs"}
 ];
 const sel=document.getElementById("track"),statusEl=document.getElementById("status"),loadBtn=document.getElementById("load"),playBtn=document.getElementById("play"),yt=document.getElementById("yt");
 tracks.forEach((t,i)=>{const o=document.createElement("option");o.value=i;o.textContent=t.card+" — "+t.song+" / "+t.artist;sel.appendChild(o)});
