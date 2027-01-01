@@ -2,11 +2,40 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ultimate Hitster — The Music Mix Edition</title>
 <style>
-:root{--paper:#f3e6c9;--ink:#2c211b;--red:#9d3c2d}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Georgia,serif;display:grid;min-height:100vh;place-items:center;padding:20px}main{width:min(680px,100%);border:5px double var(--ink);padding:26px;background:#f8efd9;box-shadow:8px 8px 0 #bda77e}.sub{text-align:center;font:12px Arial;letter-spacing:3px}h1{text-align:center;color:var(--red);letter-spacing:2px;margin:8px 0}.edition{text-align:center;font:13px Arial;letter-spacing:2px}#player{width:100%;aspect-ratio:16/9;margin:22px 0;background:#211a16}button{background:var(--red);color:white;border:0;padding:14px 20px;font-weight:bold;cursor:pointer;width:100%;font-size:16px}button:disabled{opacity:.55}#status{text-align:center;min-height:48px;margin:14px 0;font:14px Arial}.note{font:12px/1.5 Arial;color:#66594b}
-</style></head><body><main><div class="sub">THE RETRO MUSIC PARTY GAME</div><h1>ULTIMATE HITSTER</h1><div class="edition">THE MUSIC MIX EDITION</div><div id="player"></div><button id="play" disabled>LOADING PLAYER…</button><div id="status">Preparing your mystery track…</div><p class="note">Tap Play to hear a random 18-second excerpt. YouTube may require a tap. Some recordings may not allow embedding; unavailable sources will be replaced after testing.</p></main>
+:root{--paper:#f3e6c9;--ink:#2c211b;--red:#9d3c2d}*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Georgia,serif;padding:20px}
+main{width:min(760px,100%);margin:0 auto;border:5px double var(--ink);padding:24px;background:#f8efd9;box-shadow:8px 8px 0 #bda77e}
+.sub{text-align:center;font:12px Arial;letter-spacing:3px}h1{text-align:center;color:var(--red);letter-spacing:2px;margin:8px 0}
+.edition{text-align:center;font:13px Arial;letter-spacing:2px}
+#player{width:100%;aspect-ratio:16/9;margin:20px 0;background:#211a16}
+button{background:var(--red);color:white;border:0;padding:13px 18px;font-weight:bold;cursor:pointer;width:100%;font-size:15px}
+button:disabled{opacity:.55}#status{text-align:center;min-height:42px;margin:12px 0;font:14px Arial}
+.note{font:12px/1.5 Arial;color:#66594b}.track{display:flex;gap:12px;align-items:center;padding:11px 4px;border-bottom:1px solid #d9c9ab}
+.track .num{font:12px Arial;color:#8a6b4d;min-width:48px}.track .meta{flex:1}.track b{display:block}.track small{font:12px Arial;color:#6d5c4b}
+.track button{width:auto;padding:9px 12px;font-size:12px;min-width:82px}
+#search{width:100%;padding:12px;border:1px solid #bda77e;background:#fffaf0;font-size:15px;margin:14px 0}
+#listhead{display:flex;align-items:center;justify-content:space-between;margin-top:25px}#listhead h2{font-size:18px;color:var(--red)}
+</style></head><body><main>
+<div class="sub">THE RETRO MUSIC PARTY GAME</div><h1>ULTIMATE HITSTER</h1><div class="edition">THE MUSIC MIX EDITION</div>
+<section id="playlist"><p class="note">Your Music Mix playlist. Choose a track below to play a random 18-second excerpt.</p>
+<div id="listhead"><h2>PLAYLIST</h2><span id="count" class="note"></span></div><input id="search" placeholder="Search song or artist">
+<div id="tracks">Loading playlist…</div>
+</section>
+<section id="single" hidden><div id="player"></div><button id="play" disabled>LOADING PLAYER…</button><div id="status">Preparing your mystery track…</div><p class="note">Tap Play to hear a random 18-second excerpt. YouTube may require a tap. Some recordings may not allow embedding.</p><p><a href="./">← Back to playlist</a></p></section>
+</main>
 <script>
-const cardId=new URLSearchParams(location.search).get('id');let songs=[],player,ready=false,currentSong=null;const statusEl=document.getElementById('status'),btn=document.getElementById('play');function status(t){statusEl.textContent=t}
-fetch('./songs.json').then(r=>{if(!r.ok)throw Error('songs');return r.json()}).then(data=>{songs=data;currentSong=songs.find(x=>x['Card ID']===cardId);if(!currentSong){status('Card not found.');return}if(!currentSong['YouTube Video ID']){status('This card is not activated yet. Its verified YouTube source is still pending.');return}const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.appendChild(tag)}).catch(()=>status('Could not load player data. Please try again later.'));
-window.onYouTubeIframeAPIReady=()=>{player=new YT.Player('player',{height:'390',width:'640',videoId:currentSong['YouTube Video ID'],playerVars:{playsinline:1,controls:1,rel:0},events:{onReady:()=>{ready=true;btn.disabled=false;btn.textContent='PLAY RANDOM 18-SECOND EXCERPT';status('Ready. Tap Play to start.');},onStateChange:e=>{if(e.data===1){status('Mystery excerpt playing…');setTimeout(()=>{if(player&&player.getPlayerState()===1)player.pauseVideo()},18000)}},onError:()=>{status('YouTube blocked this embed or the video is unavailable. Source needs replacement.');btn.disabled=true}}})};
-btn.addEventListener('click',()=>{if(!ready||!player)return;const d=player.getDuration();if(!d||d<40){status('Video is too short or still loading.');return}const start=Math.floor(15+Math.random()*Math.max(1,d-40));player.loadVideoById({videoId:currentSong['YouTube Video ID'],startSeconds:start});status('Loading a random excerpt…')});
+let songs=[],player,ready=false,currentSong=null,stopTimer=null;
+const params=new URLSearchParams(location.search),cardId=params.get('id');
+const playlist=document.getElementById('playlist'),single=document.getElementById('single');
+function status(t){document.getElementById('status').textContent=t}
+function loadApi(){if(window.YT&&window.YT.Player){makePlayer();return}const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.appendChild(tag);window.onYouTubeIframeAPIReady=makePlayer}
+function makePlayer(){if(!currentSong||!currentSong['YouTube Video ID']){status('This card is not activated yet. Its YouTube source is still pending.');return}
+player=new YT.Player('player',{height:'390',width:'640',videoId:currentSong['YouTube Video ID'],playerVars:{playsinline:1,controls:1,rel:0},events:{onReady:()=>{ready=true;const b=document.getElementById('play');b.disabled=false;b.textContent='PLAY RANDOM 18-SECOND EXCERPT';status('Ready. Tap Play to start.')},onStateChange:e=>{if(e.data===1){status('Mystery excerpt playing…');clearTimeout(stopTimer);stopTimer=setTimeout(()=>{if(player&&player.getPlayerState()===1)player.pauseVideo()},18000)}},onError:()=>{status('YouTube blocked this embed or the video is unavailable. This source needs replacing.');document.getElementById('play').disabled=true}}})}
+function playSong(song){currentSong=song;playlist.hidden=true;single.hidden=false;ready=false;document.getElementById('play').disabled=true;document.getElementById('play').textContent='LOADING PLAYER…';if(player){player.destroy();player=null}document.getElementById('player').innerHTML='';if(!song['YouTube Video ID']){status('This track is not activated yet. Its YouTube source is still pending.');return}loadApi()}
+document.getElementById('play').addEventListener('click',()=>{if(!ready||!player)return;const d=player.getDuration();if(!d||d<40){status('Video is too short or still loading.');return}const start=Math.floor(15+Math.random()*Math.max(1,d-40));player.loadVideoById({videoId:currentSong['YouTube Video ID'],startSeconds:start});status('Loading a random excerpt…')});
+fetch('./songs.json').then(r=>{if(!r.ok)throw Error('songs');return r.json()}).then(data=>{songs=data;if(cardId){const s=songs.find(x=>x['Card ID']===cardId);if(!s){status('Card not found.');return}playSong(s);return}
+document.getElementById('count').textContent=songs.length+' tracks currently loaded';
+const root=document.getElementById('tracks');function render(q=''){root.innerHTML='';songs.filter(s=>(s.Song+' '+s.Artist+' '+s['Card ID']).toLowerCase().includes(q.toLowerCase())).forEach(s=>{const el=document.createElement('div');el.className='track';const num=document.createElement('span');num.className='num';num.textContent=s['Card ID'];const meta=document.createElement('div');meta.className='meta';const b=document.createElement('b');b.textContent=s.Song;const sm=document.createElement('small');sm.textContent=s.Artist+' • '+s['Release Year'];meta.append(b,sm);const btn=document.createElement('button');btn.textContent=s['YouTube Video ID']?'PLAY':'PENDING';btn.disabled=!s['YouTube Video ID'];btn.addEventListener('click',()=>playSong(s));el.append(num,meta,btn);root.append(el)})}
+render();document.getElementById('search').addEventListener('input',e=>render(e.target.value));
+}).catch(()=>{document.getElementById('tracks').textContent='Could not load playlist data.'});
 </script></body></html>
